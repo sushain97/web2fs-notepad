@@ -45,8 +45,8 @@ import {
   QueryList,
   QueryListRendererProps,
 } from '@blueprintjs/select';
-import axios, { CancelTokenSource } from 'axios';
 import { compact, debounce, pick, sortBy, startCase } from 'lodash-es';
+import axios from 'axios';
 import classNames from 'classnames';
 import { createRoot } from 'react-dom/client';
 import download from 'downloadjs';
@@ -157,7 +157,6 @@ const hasOwnProperty = <X, Y extends PropertyKey>(obj: X, prop: Y): obj is X & R
   obj != null && typeof obj == 'object' && Object.prototype.hasOwnProperty.call(obj, prop);
 
 class App extends React.Component<IAppProps, IAppState> {
-  private cancelTokenSource?: CancelTokenSource;
   private checkOutdatedVersionInterval?: number;
   private contentRef?: HTMLTextAreaElement | null;
   private readonly handleContentScrollDebounced = debounce(this.updateNoteSettings.bind(this), 100);
@@ -165,6 +164,7 @@ class App extends React.Component<IAppProps, IAppState> {
   private lastOutdatedVersionCheck: number;
   private readonly renameForm: React.RefObject<HTMLFormElement> = React.createRef();
   private readonly renameInput: React.RefObject<HTMLInputElement> = React.createRef();
+  private updateAbortController?: AbortController;
   private updateFailedToastKey?: string;
   private readonly updateNoteDebounced: ReturnType<typeof debounce>;
   private readonly worker: AppWorker = new Worker();
@@ -238,7 +238,7 @@ class App extends React.Component<IAppProps, IAppState> {
     window.addEventListener('onfocus', this.checkOutdatedVersion);
     window.addEventListener('visibilitychange', this.checkOutdatedVersion);
     this.checkOutdatedVersionInterval = window.setInterval(
-      () => void this.checkOutdatedVersion,
+      this.checkOutdatedVersion,
       OUTDATED_CHECK_MS,
     );
 
@@ -372,9 +372,7 @@ class App extends React.Component<IAppProps, IAppState> {
     const { updating, note, content } = this.state;
 
     if (updating || content !== note.content) {
-      const message = 'Are you sure you want to leave this page with unsaved changes?';
-      ev.returnValue = message;
-      return message;
+      ev.preventDefault();
     }
   };
 
@@ -512,7 +510,7 @@ class App extends React.Component<IAppProps, IAppState> {
   };
 
   private readonly handleReadOnlyShareToggle = () => {
-    this.setState({ readOnly: !this.state.readOnly });
+    this.setState(({ readOnly }) => ({ readOnly: !readOnly }));
   };
 
   private readonly handleRename = async (ev?: React.FormEvent) => {
@@ -530,9 +528,9 @@ class App extends React.Component<IAppProps, IAppState> {
       try {
         await axios.post(`/${id}/rename`, `newId=${encodeURIComponent(newId)}`);
 
-        this.setState({
-          note: { ...this.state.note, id: newId },
-        });
+        this.setState(({ note }) => ({
+          note: { ...note, id: newId },
+        }));
         window.history.pushState(null, '', `/${newId}${version ? `/${version}` : ''}`);
         AppToaster.show({
           icon: IconNames.ANNOTATION,
@@ -679,6 +677,7 @@ class App extends React.Component<IAppProps, IAppState> {
                 'content-output-container',
                 format.toLowerCase(),
               )}
+              // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml
               dangerouslySetInnerHTML={{ __html: renderedContent }}
             />
           )}
@@ -692,9 +691,9 @@ class App extends React.Component<IAppProps, IAppState> {
   private renderCopyShareUrlAlert({ shareUrl }: IAppState) {
     return (
       <Alert
+        cancelButtonText="Cancel"
         canEscapeKeyCancel={true}
         canOutsideClickCancel={true}
-        cancelButtonText="Cancel"
         className="copy-share-link-alert"
         confirmButtonText="Copy Share Link"
         icon={IconNames.SHARE}
@@ -718,9 +717,9 @@ class App extends React.Component<IAppProps, IAppState> {
   private renderDeleteAlert({ confirmDeleteAlertOpen }: IAppState) {
     return (
       <Alert
+        cancelButtonText="Cancel"
         canEscapeKeyCancel={true}
         canOutsideClickCancel={true}
-        cancelButtonText="Cancel"
         confirmButtonText="Delete"
         icon={IconNames.TRASH}
         intent={Intent.DANGER}
@@ -779,6 +778,7 @@ class App extends React.Component<IAppProps, IAppState> {
       content = history.map(({ modificationTime, size }, i) => (
         <MenuItem
           active={i + 1 === version}
+          // eslint-disable-next-line @eslint-react/no-array-index-key
           key={i}
           label={fileSize(size)}
           onClick={this.historyMenuItemClickHandler(i + 1)}
@@ -835,9 +835,9 @@ class App extends React.Component<IAppProps, IAppState> {
   private renderRenameAlert({ renameAlertOpen }: IAppState) {
     return (
       <Alert
+        cancelButtonText="Cancel"
         canEscapeKeyCancel={true}
         canOutsideClickCancel={true}
-        cancelButtonText="Cancel"
         confirmButtonText="Rename"
         icon={IconNames.ANNOTATION}
         intent={Intent.PRIMARY}
@@ -972,8 +972,8 @@ class App extends React.Component<IAppProps, IAppState> {
           <ButtonGroup>
             <Popover content={this.renderFormatMenu()} {...statusBarPopoverProps}>
               <Button
+                endIcon={mobile ? undefined : IconNames.CARET_UP}
                 icon={IconNames.PRESENTATION}
-                rightIcon={mobile ? undefined : IconNames.CARET_UP}
               >
                 {!mobile && (
                   <>
@@ -1079,8 +1079,8 @@ class App extends React.Component<IAppProps, IAppState> {
             className="version-tag"
             icon={updated ? IconNames.SAVED : IconNames.OUTDATED}
             interactive={saved}
-            large={true}
             minimal={true}
+            size="large"
           >
             {versionString}
           </Tag>
@@ -1251,8 +1251,8 @@ class App extends React.Component<IAppProps, IAppState> {
     } = this.state;
 
     this.updateNoteDebounced.cancel();
-    if (this.cancelTokenSource) {
-      this.cancelTokenSource.cancel();
+    if (this.updateAbortController) {
+      this.updateAbortController.abort();
     }
 
     if (currentContent === content && currentVersion !== null) {
@@ -1260,16 +1260,16 @@ class App extends React.Component<IAppProps, IAppState> {
     }
 
     try {
-      this.cancelTokenSource = axios.CancelToken.source();
+      this.updateAbortController = new AbortController();
 
       this.setState({ updating: true });
       const { data: updatedNote } = await axios.post<INote>(
         `/${id}`,
         `text=${encodeURIComponent(currentContent)}`,
-        { cancelToken: this.cancelTokenSource.token },
+        { signal: this.updateAbortController.signal },
       );
 
-      delete this.cancelTokenSource;
+      delete this.updateAbortController;
       this.setState({
         currentVersion: updatedNote.version,
         note: updatedNote,
@@ -1314,6 +1314,7 @@ class App extends React.Component<IAppProps, IAppState> {
         textArea.focus();
         textArea.select();
 
+        // eslint-disable-next-line sonarjs/deprecation
         if (!document.execCommand('copy')) {
           error = 'Unknown failure';
         }

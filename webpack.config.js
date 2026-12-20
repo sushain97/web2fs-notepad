@@ -7,7 +7,6 @@ const child_process = require('child_process');
 const tmp = require('tmp');
 
 const { NormalModuleReplacementPlugin } = require('webpack');
-const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
 const WebpackAssetsManifest = require('webpack-assets-manifest');
@@ -70,6 +69,7 @@ module.exports = {
     publicPath: '/assets/',
     path: path.resolve(__dirname, 'public', 'assets'),
     globalObject: 'this',
+    clean: true,
   },
   devtool: development ? 'eval-cheap-source-map' : false,
   resolve: {
@@ -109,7 +109,6 @@ module.exports = {
     minimizer: [new CssMinimizerPlugin(), '...'],
   },
   plugins: [
-    new CleanWebpackPlugin(),
     new MiniCssExtractPlugin({
       filename: '[name].[contenthash].bundle.css',
     }),
