@@ -3,9 +3,9 @@ import eslint from '@eslint/js';
 import eslintReact from '@eslint-react/eslint-plugin';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
+import perfectionist from 'eslint-plugin-perfectionist';
 import prettierRecommended from 'eslint-plugin-prettier/recommended';
 import sonarjs from 'eslint-plugin-sonarjs';
-import stylistic from '@stylistic/eslint-plugin';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
@@ -22,7 +22,7 @@ export default defineConfig(
       globals: globals.browser,
       parserOptions: { project: 'tsconfig.json' },
     },
-    plugins: { '@stylistic': stylistic },
+    plugins: { perfectionist },
     rules: {
       '@typescript-eslint/array-type': ['error', { default: 'generic' }],
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
@@ -60,7 +60,7 @@ export default defineConfig(
         },
       ],
       '@eslint-community/eslint-comments/no-unused-disable': 'error',
-      '@stylistic/jsx-sort-props': 'error',
+      'perfectionist/sort-jsx-props': 'error',
       'sonarjs/no-nested-template-literals': 'off',
       'sort-keys': 'error',
       'sort-imports': ['error', { allowSeparatedGroups: true }],

@@ -510,7 +510,7 @@ class App extends React.Component<IAppProps, IAppState> {
   };
 
   private readonly handleReadOnlyShareToggle = () => {
-    this.setState({ readOnly: !this.state.readOnly });
+    this.setState(({ readOnly }) => ({ readOnly: !readOnly }));
   };
 
   private readonly handleRename = async (ev?: React.FormEvent) => {
@@ -528,9 +528,9 @@ class App extends React.Component<IAppProps, IAppState> {
       try {
         await axios.post(`/${id}/rename`, `newId=${encodeURIComponent(newId)}`);
 
-        this.setState({
-          note: { ...this.state.note, id: newId },
-        });
+        this.setState(({ note }) => ({
+          note: { ...note, id: newId },
+        }));
         window.history.pushState(null, '', `/${newId}${version ? `/${version}` : ''}`);
         AppToaster.show({
           icon: IconNames.ANNOTATION,
@@ -677,6 +677,7 @@ class App extends React.Component<IAppProps, IAppState> {
                 'content-output-container',
                 format.toLowerCase(),
               )}
+              // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml
               dangerouslySetInnerHTML={{ __html: renderedContent }}
             />
           )}
@@ -690,9 +691,9 @@ class App extends React.Component<IAppProps, IAppState> {
   private renderCopyShareUrlAlert({ shareUrl }: IAppState) {
     return (
       <Alert
+        cancelButtonText="Cancel"
         canEscapeKeyCancel={true}
         canOutsideClickCancel={true}
-        cancelButtonText="Cancel"
         className="copy-share-link-alert"
         confirmButtonText="Copy Share Link"
         icon={IconNames.SHARE}
@@ -716,9 +717,9 @@ class App extends React.Component<IAppProps, IAppState> {
   private renderDeleteAlert({ confirmDeleteAlertOpen }: IAppState) {
     return (
       <Alert
+        cancelButtonText="Cancel"
         canEscapeKeyCancel={true}
         canOutsideClickCancel={true}
-        cancelButtonText="Cancel"
         confirmButtonText="Delete"
         icon={IconNames.TRASH}
         intent={Intent.DANGER}
@@ -777,6 +778,7 @@ class App extends React.Component<IAppProps, IAppState> {
       content = history.map(({ modificationTime, size }, i) => (
         <MenuItem
           active={i + 1 === version}
+          // eslint-disable-next-line @eslint-react/no-array-index-key
           key={i}
           label={fileSize(size)}
           onClick={this.historyMenuItemClickHandler(i + 1)}
@@ -833,9 +835,9 @@ class App extends React.Component<IAppProps, IAppState> {
   private renderRenameAlert({ renameAlertOpen }: IAppState) {
     return (
       <Alert
+        cancelButtonText="Cancel"
         canEscapeKeyCancel={true}
         canOutsideClickCancel={true}
-        cancelButtonText="Cancel"
         confirmButtonText="Rename"
         icon={IconNames.ANNOTATION}
         intent={Intent.PRIMARY}
@@ -1314,7 +1316,7 @@ class App extends React.Component<IAppProps, IAppState> {
         textArea.focus();
         textArea.select();
 
-        // eslint-disable-next-line sonarjs/deprecation -- the Clipboard API is unavailable outside secure contexts
+        // eslint-disable-next-line sonarjs/deprecation
         if (!document.execCommand('copy')) {
           error = 'Unknown failure';
         }
