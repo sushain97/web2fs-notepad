@@ -306,6 +306,9 @@ importers:
       mini-css-extract-plugin:
         specifier: ^2.10.2
         version: 2.10.2(webpack@5.114.1)
+      minimizer-webpack-plugin:
+        specifier: ^5.16.2
+        version: 5.16.2(cssnano@7.1.9(postcss@8.5.35))(csso@5.0.5)(postcss@8.5.35)(svgo@4.1.0)(webpack@5.114.1)
       postcss:
         specifier: ^8.5.35
         version: 8.5.35

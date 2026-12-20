@@ -58,6 +58,7 @@
     "eslint-plugin-sonarjs": "^4.2.3",
     "globals": "^17.15.0",
     "mini-css-extract-plugin": "^2.10.2",
+    "minimizer-webpack-plugin": "^5.16.2",
     "postcss": "^8.5.35",
     "postcss-scss": "^4.0.9",
     "prettier": "^3.10.3",

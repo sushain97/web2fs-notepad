@@ -9,6 +9,7 @@ const tmp = require('tmp');
 const { NormalModuleReplacementPlugin } = require('webpack');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
+const MinimizerPlugin = require('minimizer-webpack-plugin');
 const WebpackAssetsManifest = require('webpack-assets-manifest');
 
 const icons = require('@blueprintjs/icons');
@@ -106,7 +107,15 @@ module.exports = {
     maxAssetSize: development ? 11.5e6 : 1.4e6,
   },
   optimization: {
-    minimizer: [new CssMinimizerPlugin(), '...'],
+    minimizer: [
+      new CssMinimizerPlugin(),
+      // webpack >= 5.114's default JS minifier miscompiles react-dom's legacy render
+      new MinimizerPlugin({
+        test: /\.[cm]?js(\?.*)?$/i,
+        minify: MinimizerPlugin.terserMinify,
+        minimizerOptions: { compress: { passes: 2 } },
+      }),
+    ],
   },
   plugins: [
     new MiniCssExtractPlugin({
