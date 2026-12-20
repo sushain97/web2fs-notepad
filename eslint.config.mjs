@@ -61,6 +61,7 @@ export default defineConfig(
       ],
       '@eslint-community/eslint-comments/no-unused-disable': 'error',
       'perfectionist/sort-jsx-props': 'error',
+      'sonarjs/no-nested-conditional': 'off',
       'sonarjs/no-nested-template-literals': 'off',
       'sort-keys': 'error',
       'sort-imports': ['error', { allowSeparatedGroups: true }],

@@ -1051,19 +1051,17 @@ class App extends React.Component<IAppProps, IAppState> {
       mobile,
     }: { mobile: boolean; old: boolean; saved: boolean; updated: boolean },
   ) {
-    let versionString = 'Unsaved';
-    if (saved) {
-      versionString = mobile ? `v${version}` : `Version ${version} of ${currentVersion!}`;
-    }
-    let saveTooltip = 'Save';
-    if (updating) {
-      saveTooltip = 'Saving';
-    } else if (updated) {
-      saveTooltip = 'Saved';
-    }
+    const versionString = saved
+      ? mobile
+        ? `v${version}`
+        : `Version ${version} of ${currentVersion!}`
+      : 'Unsaved';
     return (
       <div className="status-bar-history">
-        <Tooltip content={saveTooltip} {...statusBarPopoverProps}>
+        <Tooltip
+          content={updating ? 'Saving' : updated ? 'Saved' : 'Save'}
+          {...statusBarPopoverProps}
+        >
           <AnchorButton // Button swallows hover events when disabled, breaking the tooltip
             disabled={updated || old}
             icon={IconNames.FLOPPY_DISK}
