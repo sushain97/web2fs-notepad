@@ -14,6 +14,9 @@ declare global {
   let __webpack_public_path__: string;
 }
 
+let latestMarkdownRequest:
+  Extract<WorkerRequestMessage, { type: WorkerMessageType.RENDER_MARKDOWN }> | undefined;
+
 const getCodeRenderer = async () => {
   if (!self.HighlightJs) {
     self.HighlightJs = (await import('highlight.js')).default;
@@ -52,6 +55,7 @@ self.addEventListener('message', async ({ data: request }) => {
         break;
       }
       case WorkerMessageType.RENDER_CODE: {
+        latestMarkdownRequest = undefined;
         const { language, content } = request;
         const highlightJs = await getCodeRenderer();
 
@@ -67,12 +71,16 @@ self.addEventListener('message', async ({ data: request }) => {
         return respond(request, result);
       }
       case WorkerMessageType.RENDER_MARKDOWN: {
-        const render = () => {
-          const result = markdownIt.render(request.content);
-          return respond(request, result);
-        };
-        const markdownIt = await getMarkdownRenderer(render);
-        return render();
+        latestMarkdownRequest = request;
+        const markdownIt = await getMarkdownRenderer(() => {
+          if (latestMarkdownRequest && self.MarkdownIt) {
+            respond(latestMarkdownRequest, self.MarkdownIt.render(latestMarkdownRequest.content));
+          }
+        });
+        if (latestMarkdownRequest === request) {
+          return respond(request, markdownIt.render(request.content));
+        }
+        break;
       }
       case WorkerMessageType.LIST_CODE_LANGUAGES: {
         const highlightJs = await getCodeRenderer();
