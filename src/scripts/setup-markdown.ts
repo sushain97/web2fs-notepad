@@ -4,27 +4,43 @@ import type MarkdownIt from 'markdown-it';
 import classNames from 'classnames';
 
 let highlightJs: HLJSApi | undefined;
+let highlightJsPromise: Promise<void> | undefined;
+
+const loadHighlightJs = (refreshCallback?: () => void) => {
+  if (!highlightJs && !highlightJsPromise) {
+    highlightJsPromise = import('highlight.js')
+      .then((module) => {
+        highlightJs = module.default;
+      })
+      .catch((err: unknown) => {
+        console.warn('Unable to load highlighting library: ', err);
+      })
+      .finally(() => {
+        highlightJsPromise = undefined;
+        if (highlightJs) {
+          refreshCallback?.();
+        }
+      });
+  }
+};
 
 export default (md: typeof MarkdownIt, refreshCallback?: () => void): MarkdownIt => {
   const highlight = (content: string, language: string) => {
-    (async () => {
-      if (!highlightJs) {
-        highlightJs = (await import('highlight.js')).default;
-        if (refreshCallback) {
-          refreshCallback();
-        }
-      }
-    })().catch((err) => console.warn('Unable to load highlighting library: ', err));
-
-    if (highlightJs) {
-      if (highlightJs.getLanguage(language)) {
-        return highlightJs.highlight(content, { ignoreIllegals: true, language }).value;
-      } else {
-        return highlightJs.highlightAuto(content).value;
-      }
+    if (!highlightJs) {
+      loadHighlightJs(refreshCallback);
+      return '';
     }
 
-    return '';
+    try {
+      if (language && highlightJs.getLanguage(language)) {
+        return highlightJs.highlight(content, { ignoreIllegals: true, language }).value;
+      }
+
+      return highlightJs.highlightAuto(content).value;
+    } catch (err) {
+      console.warn('Unable to highlight code block: ', err);
+      return '';
+    }
   };
 
   const markdownIt = md({
